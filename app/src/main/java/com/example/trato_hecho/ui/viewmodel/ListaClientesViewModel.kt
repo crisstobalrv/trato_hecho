@@ -8,20 +8,34 @@ import com.example.trato_hecho.data.repository.ClienteRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class ListaClientesViewModel(repository: ClienteRepository) : ViewModel() {
+class ListaClientesViewModel(private val repository: ClienteRepository) : ViewModel() {
 
-    // Convertimos el Flow de Room en un StateFlow que la vista puede observar.
-    // Si la base de datos cambia, la lista se actualiza sola.
     val clientes: StateFlow<List<ClienteEntity>> = repository.obtenerClientes()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    init {
+        sincronizar()
+    }
+
+    fun sincronizar() {
+        viewModelScope.launch {
+            repository.sincronizarClientes()
+        }
+    }
+
+    fun eliminarCliente(cliente: ClienteEntity) {
+        viewModelScope.launch {
+            repository.eliminarCliente(cliente)
+        }
+    }
 }
 
-// Factory para construir este ViewModel
 class ListaClientesViewModelFactory(private val repository: ClienteRepository) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(ListaClientesViewModel::class.java)) {

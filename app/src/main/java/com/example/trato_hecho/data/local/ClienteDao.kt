@@ -1,6 +1,7 @@
 package com.example.trato_hecho.data.local
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -15,4 +16,7 @@ interface ClienteDao {
 
     @Query("SELECT * FROM clientes")
     fun obtenerTodosLosClientes(): Flow<List<ClienteEntity>>
+
+    @Delete
+    fun eliminarCliente(cliente: ClienteEntity)
 }

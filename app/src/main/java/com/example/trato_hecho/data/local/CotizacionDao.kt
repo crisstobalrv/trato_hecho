@@ -1,6 +1,7 @@
 package com.example.trato_hecho.data.local
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -22,4 +23,7 @@ interface CotizacionDao {
 
     @Query("SELECT * FROM cotizaciones")
     fun obtenerTodasLasCotizaciones(): Flow<List<CotizacionEntity>>
+
+    @Delete
+    fun eliminarCotizacion(cotizacion: CotizacionEntity)
 }

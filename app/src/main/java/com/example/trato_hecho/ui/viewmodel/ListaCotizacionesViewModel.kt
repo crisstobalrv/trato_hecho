@@ -19,10 +19,26 @@ class ListaCotizacionesViewModel(private val repository: CotizacionRepository) :
             initialValue = emptyList()
         )
 
+    init {
+        sincronizar()
+    }
+
+    fun sincronizar() {
+        viewModelScope.launch {
+            repository.sincronizarCotizaciones()
+        }
+    }
+
     fun marcarComoEnviada(cotizacion: CotizacionEntity) {
         viewModelScope.launch {
             val cotizacionActualizada = cotizacion.copy(estado = "Enviada")
             repository.actualizarCotizacion(cotizacionActualizada)
+        }
+    }
+
+    fun eliminarCotizacion(cotizacion: CotizacionEntity) {
+        viewModelScope.launch {
+            repository.eliminarCotizacion(cotizacion)
         }
     }
 }

@@ -6,8 +6,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,7 +21,6 @@ import com.example.trato_hecho.data.model.CotizacionEntity
 import com.example.trato_hecho.ui.components.TratoHechoTopBar
 import com.example.trato_hecho.ui.viewmodel.ListaCotizacionesViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListaCotizacionesScreen(
     viewModel: ListaCotizacionesViewModel,
@@ -63,7 +63,15 @@ fun ListaCotizacionesScreen(
         topBar = {
             TratoHechoTopBar(
                 titulo = "Cotizaciones",
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                actions = {
+                    IconButton(onClick = {
+                        viewModel.sincronizar()
+                        Toast.makeText(context, "Sincronizando cotizaciones...", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Sincronizar")
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -150,6 +158,17 @@ fun ListaCotizacionesScreen(
                                         Spacer(Modifier.width(4.dp))
                                         Text("Enviar")
                                     }
+                                }
+
+                                IconButton(onClick = {
+                                    viewModel.eliminarCotizacion(cotizacion)
+                                    Toast.makeText(context, "Cotización eliminada", Toast.LENGTH_SHORT).show()
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = "Eliminar cotización",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
                                 }
                             }
                         }
