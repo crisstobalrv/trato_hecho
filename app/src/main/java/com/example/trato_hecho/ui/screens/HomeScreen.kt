@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -28,6 +29,8 @@ import com.example.trato_hecho.ui.viewmodel.HomeViewModel
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    onNavigateToVendedores: () -> Unit,
+    onNavigateToNuevoVendedor: () -> Unit,
     onNavigateToClientes: () -> Unit,
     onNavigateToNuevoCliente: () -> Unit,
     onNavigateToCotizaciones: () -> Unit,
@@ -81,7 +84,11 @@ fun HomeScreen(
                     )
                     if (state.usuarioCorreo.isNotBlank()) {
                         Text(
-                            text = state.usuarioCorreo,
+                            text = if (state.rolUsuario == "Administrador") {
+                                "Usuario: ${state.usuarioCorreo}"
+                            } else {
+                                "Correo: ${state.usuarioCorreo}"
+                            },
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -93,70 +100,10 @@ fun HomeScreen(
                 }
             }
 
-            // Tarjeta de API Externa (mindicador.cl vía Retrofit)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.CurrencyExchange,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Indicadores del Día (API)",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        IconButton(
-                            onClick = { viewModel.cargarIndicadores() },
-                            enabled = !state.cargandoIndicadores
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Actualizar indicadores"
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Valor UF", style = MaterialTheme.typography.labelMedium)
-                            Text(state.valorUf, fontWeight = FontWeight.Bold)
-                        }
-                        Column {
-                            Text("Valor Dólar", style = MaterialTheme.typography.labelMedium)
-                            Text(state.valorDolar, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    state.errorIndicadores?.let { errorMsg ->
-                        Text(
-                            text = errorMsg,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-
-            // Sección exclusiva para el perfil Administrador
             if (state.rolUsuario == "Administrador") {
+                // ==========================================
+                // VISTA EXCLUSIVA DE ADMINISTRADOR
+                // ==========================================
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -166,7 +113,7 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Parámetros de Administrador",
+                            text = "Configuración de Impuesto (IVA)",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -198,102 +145,206 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
 
-            Text(
-                text = "Resumen Comercial",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IndicadorCard(
-                    titulo = "Clientes",
-                    valor = state.totalClientes.toString(),
-                    icono = Icons.Filled.Person,
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = "Resumen de Equipo",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
+
                 IndicadorCard(
-                    titulo = "Cotizaciones",
-                    valor = state.totalCotizaciones.toString(),
-                    icono = Icons.Filled.ReceiptLong,
-                    modifier = Modifier.weight(1f)
+                    titulo = "Vendedores Activos",
+                    valor = state.totalVendedores.toString(),
+                    icono = Icons.Filled.Badge,
+                    modifier = Modifier.fillMaxWidth()
                 )
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                IndicadorCard(
-                    titulo = "En Borrador",
-                    valor = state.cotizacionesBorrador.toString(),
-                    icono = Icons.Filled.ReceiptLong,
-                    modifier = Modifier.weight(1f)
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                Text(
+                    text = "Administración de Personal",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-                IndicadorCard(
-                    titulo = "Enviadas",
-                    valor = state.cotizacionesEnviadas.toString(),
-                    icono = Icons.Filled.Send,
-                    modifier = Modifier.weight(1f)
-                )
-            }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-            Text(
-                text = "Módulos de Gestión",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Button(
-                onClick = onNavigateToClientes,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Filled.Person, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Gestionar Clientes")
-            }
-
-            Button(
-                onClick = onNavigateToCotizaciones,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Filled.ReceiptLong, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Gestionar Cotizaciones")
-            }
-
-            Text(
-                text = "Accesos Rápidos",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onNavigateToNuevoCliente,
-                    modifier = Modifier.weight(1f)
+                Button(
+                    onClick = onNavigateToVendedores,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Cliente")
+                    Icon(Icons.Filled.Badge, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Gestionar Vendedores")
                 }
 
                 OutlinedButton(
-                    onClick = onNavigateToNuevaCotizacion,
-                    modifier = Modifier.weight(1f)
+                    onClick = onNavigateToNuevoVendedor,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Cotización")
+                    Text("Registrar Nuevo Vendedor")
+                }
+
+            } else {
+                // ==========================================
+                // VISTA EXCLUSIVA DE VENDEDOR
+                // ==========================================
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.CurrencyExchange,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Indicadores del Día (API)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.cargarIndicadores() },
+                                enabled = !state.cargandoIndicadores
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = "Actualizar indicadores"
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("Valor UF", style = MaterialTheme.typography.labelMedium)
+                                Text(state.valorUf, fontWeight = FontWeight.Bold)
+                            }
+                            Column {
+                                Text("Valor Dólar", style = MaterialTheme.typography.labelMedium)
+                                Text(state.valorDolar, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        state.errorIndicadores?.let { errorMsg ->
+                            Text(
+                                text = errorMsg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = "Resumen Comercial",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IndicadorCard(
+                        titulo = "Clientes",
+                        valor = state.totalClientes.toString(),
+                        icono = Icons.Filled.Person,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IndicadorCard(
+                        titulo = "Cotizaciones",
+                        valor = state.totalCotizaciones.toString(),
+                        icono = Icons.Filled.ReceiptLong,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IndicadorCard(
+                        titulo = "En Borrador",
+                        valor = state.cotizacionesBorrador.toString(),
+                        icono = Icons.Filled.ReceiptLong,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IndicadorCard(
+                        titulo = "Enviadas",
+                        valor = state.cotizacionesEnviadas.toString(),
+                        icono = Icons.Filled.Send,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                Text(
+                    text = "Módulos de Gestión",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Button(
+                    onClick = onNavigateToClientes,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Person, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Gestionar Clientes")
+                }
+
+                Button(
+                    onClick = onNavigateToCotizaciones,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.ReceiptLong, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Gestionar Cotizaciones")
+                }
+
+                Text(
+                    text = "Accesos Rápidos",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onNavigateToNuevoCliente,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Cliente")
+                    }
+
+                    OutlinedButton(
+                        onClick = onNavigateToNuevaCotizacion,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Cotización")
+                    }
                 }
             }
         }

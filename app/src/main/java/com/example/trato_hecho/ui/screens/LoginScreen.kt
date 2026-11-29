@@ -2,9 +2,6 @@ package com.example.trato_hecho.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -15,14 +12,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trato_hecho.ui.components.TratoHechoTopBar
 import com.example.trato_hecho.ui.components.ValidatedTextField
 import com.example.trato_hecho.ui.viewmodel.LoginViewModel
 
 @Composable
 fun LoginScreen(
-    viewModel: LoginViewModel = viewModel(),
+    viewModel: LoginViewModel,
     onLoginSuccess: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
@@ -46,17 +42,17 @@ fun LoginScreen(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Ingresa tus credenciales y selecciona tu perfil",
+                text = "Ingresa con usuario administrador o correo de vendedor",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
             )
 
             ValidatedTextField(
-                value = state.correo,
-                onValueChange = { viewModel.onCorreoChanged(it) },
-                label = "Correo Corporativo",
-                errorMessage = state.correoError,
+                value = state.identificador,
+                onValueChange = { viewModel.onIdentificadorChanged(it) },
+                label = "Usuario (admin) o Correo",
+                errorMessage = state.identificadorError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
             )
 
@@ -71,50 +67,24 @@ fun LoginScreen(
                 visualTransformation = PasswordVisualTransformation()
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Perfil de Acceso",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .align(Alignment.Start)
-                    .padding(bottom = 8.dp)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                listOf("Vendedor", "Administrador").forEach { rol ->
-                    val seleccionado = state.rolSeleccionado == rol
-                    FilterChip(
-                        selected = seleccionado,
-                        onClick = { viewModel.onRolChanged(rol) },
-                        label = { Text(rol) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = if (rol == "Administrador") {
-                                    Icons.Filled.AdminPanelSettings
-                                } else {
-                                    Icons.Filled.Badge
-                                },
-                                contentDescription = rol
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            state.loginError?.let { errorMsg ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = errorMsg,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             Button(
                 onClick = { viewModel.iniciarSesion(onSuccess = onLoginSuccess) },
-                enabled = state.isFormValid,
+                enabled = state.isFormValid && !state.isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Ingresar")
+                Text(if (state.isLoading) "Verificando..." else "Ingresar")
             }
         }
     }

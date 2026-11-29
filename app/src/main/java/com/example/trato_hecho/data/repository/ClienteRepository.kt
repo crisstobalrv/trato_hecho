@@ -30,13 +30,23 @@ class ClienteRepository(
             try {
                 val remotos = apiService.listarClientes()
                 remotos.forEach { dto ->
-                    clienteDao.insertarCliente(
-                        ClienteEntity(
-                            rut = dto.rut,
-                            nombre = dto.nombre,
-                            correo = dto.correo
+                    val existente = clienteDao.obtenerClientePorRut(dto.rut)
+                    if (existente != null) {
+                        clienteDao.actualizarCliente(
+                            existente.copy(
+                                nombre = dto.nombre,
+                                correo = dto.correo
+                            )
                         )
-                    )
+                    } else {
+                        clienteDao.insertarCliente(
+                            ClienteEntity(
+                                rut = dto.rut,
+                                nombre = dto.nombre,
+                                correo = dto.correo
+                            )
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 Log.e("API_SYNC", "Error al sincronizar clientes: ${e.message}", e)
@@ -58,7 +68,13 @@ class ClienteRepository(
             } catch (e: Exception) {
                 Log.e("API_SYNC", "Error al enviar cliente a Spring Boot: ${e.message}", e)
             }
-            clienteDao.insertarCliente(cliente)
+
+            val existente = clienteDao.obtenerClientePorRut(cliente.rut)
+            if (existente != null) {
+                clienteDao.actualizarCliente(cliente.copy(id = existente.id))
+            } else {
+                clienteDao.insertarCliente(cliente)
+            }
         }
     }
 

@@ -12,12 +12,15 @@ import com.example.trato_hecho.data.local.TratoHechoDatabase
 import com.example.trato_hecho.data.repository.ClienteRepository
 import com.example.trato_hecho.data.repository.CotizacionRepository
 import com.example.trato_hecho.data.repository.IndicadoresRepository
+import com.example.trato_hecho.data.repository.VendedorRepository
 import com.example.trato_hecho.ui.screens.HomeScreen
 import com.example.trato_hecho.ui.screens.ListaClientesScreen
 import com.example.trato_hecho.ui.screens.ListaCotizacionesScreen
+import com.example.trato_hecho.ui.screens.ListaVendedoresScreen
 import com.example.trato_hecho.ui.screens.LoginScreen
 import com.example.trato_hecho.ui.screens.NuevaCotizacionScreen
 import com.example.trato_hecho.ui.screens.NuevoClienteScreen
+import com.example.trato_hecho.ui.screens.NuevoVendedorScreen
 import com.example.trato_hecho.ui.viewmodel.CotizacionViewModel
 import com.example.trato_hecho.ui.viewmodel.CotizacionViewModelFactory
 import com.example.trato_hecho.ui.viewmodel.HomeViewModel
@@ -26,9 +29,14 @@ import com.example.trato_hecho.ui.viewmodel.ListaClientesViewModel
 import com.example.trato_hecho.ui.viewmodel.ListaClientesViewModelFactory
 import com.example.trato_hecho.ui.viewmodel.ListaCotizacionesViewModel
 import com.example.trato_hecho.ui.viewmodel.ListaCotizacionesViewModelFactory
+import com.example.trato_hecho.ui.viewmodel.ListaVendedoresViewModel
+import com.example.trato_hecho.ui.viewmodel.ListaVendedoresViewModelFactory
 import com.example.trato_hecho.ui.viewmodel.LoginViewModel
+import com.example.trato_hecho.ui.viewmodel.LoginViewModelFactory
 import com.example.trato_hecho.ui.viewmodel.NuevoClienteViewModel
 import com.example.trato_hecho.ui.viewmodel.NuevoClienteViewModelFactory
+import com.example.trato_hecho.ui.viewmodel.NuevoVendedorViewModel
+import com.example.trato_hecho.ui.viewmodel.NuevoVendedorViewModelFactory
 
 @Composable
 fun AppNavigation() {
@@ -38,13 +46,15 @@ fun AppNavigation() {
     val database = TratoHechoDatabase.getDatabase(context)
     val clienteRepository = ClienteRepository(database.clienteDao())
     val cotizacionRepository = CotizacionRepository(database.cotizacionDao())
+    val vendedorRepository = VendedorRepository(database.vendedorDao())
     val indicadoresRepository = IndicadoresRepository()
 
     NavHost(navController = navController, startDestination = Routes.Login.route) {
 
-        // 0. Login con selector de rol
+        // 0. Login real (Admin por usuario 'admin', Vendedor por correo)
         composable(Routes.Login.route) {
-            val viewModel: LoginViewModel = viewModel()
+            val viewModelFactory = LoginViewModelFactory(vendedorRepository)
+            val viewModel: LoginViewModel = viewModel(factory = viewModelFactory)
 
             LoginScreen(
                 viewModel = viewModel,
@@ -56,17 +66,24 @@ fun AppNavigation() {
             )
         }
 
-        // 1. Dashboard / Home
+        // 1. Dashboard / Home separado por rol
         composable(Routes.Home.route) {
             val viewModelFactory = HomeViewModelFactory(
                 clienteRepository,
                 cotizacionRepository,
+                vendedorRepository,
                 indicadoresRepository
             )
             val viewModel: HomeViewModel = viewModel(factory = viewModelFactory)
 
             HomeScreen(
                 viewModel = viewModel,
+                onNavigateToVendedores = {
+                    navController.navigate(Routes.Vendedores.route)
+                },
+                onNavigateToNuevoVendedor = {
+                    navController.navigate(Routes.NuevoVendedor.route)
+                },
                 onNavigateToClientes = {
                     navController.navigate(Routes.Clientes.route)
                 },
@@ -87,7 +104,45 @@ fun AppNavigation() {
             )
         }
 
-        // 2. Lista de Clientes
+        // 2. Lista de Vendedores (Exclusivo Admin)
+        composable(Routes.Vendedores.route) {
+            val viewModelFactory = ListaVendedoresViewModelFactory(vendedorRepository)
+            val viewModel: ListaVendedoresViewModel = viewModel(factory = viewModelFactory)
+
+            ListaVendedoresScreen(
+                viewModel = viewModel,
+                onNavigateToNuevoVendedor = {
+                    navController.navigate(Routes.NuevoVendedor.route)
+                },
+                onNavigateToEditarVendedor = { correo ->
+                    navController.navigate("${Routes.NuevoVendedor.route}?vendedorCorreo=$correo")
+                },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // 3. Formulario Nuevo / Editar Vendedor (Exclusivo Admin)
+        composable(
+            route = "${Routes.NuevoVendedor.route}?vendedorCorreo={vendedorCorreo}",
+            arguments = listOf(
+                navArgument("vendedorCorreo") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) { backStackEntry ->
+            val vendedorCorreo = backStackEntry.arguments?.getString("vendedorCorreo") ?: ""
+            val viewModelFactory = NuevoVendedorViewModelFactory(vendedorRepository)
+            val viewModel: NuevoVendedorViewModel = viewModel(factory = viewModelFactory)
+
+            NuevoVendedorScreen(
+                viewModel = viewModel,
+                vendedorCorreo = vendedorCorreo,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        // 4. Lista de Clientes (Vendedor)
         composable(Routes.Clientes.route) {
             val viewModelFactory = ListaClientesViewModelFactory(clienteRepository)
             val viewModel: ListaClientesViewModel = viewModel(factory = viewModelFactory)
@@ -107,7 +162,7 @@ fun AppNavigation() {
             )
         }
 
-        // 3. Formulario Nuevo / Editar Cliente
+        // 5. Formulario Nuevo / Editar Cliente (Vendedor)
         composable(
             route = "${Routes.NuevoCliente.route}?clienteRut={clienteRut}",
             arguments = listOf(
@@ -128,7 +183,7 @@ fun AppNavigation() {
             )
         }
 
-        // 4. Lista de Cotizaciones
+        // 6. Lista de Cotizaciones (Vendedor)
         composable(Routes.Cotizaciones.route) {
             val viewModelFactory = ListaCotizacionesViewModelFactory(cotizacionRepository)
             val viewModel: ListaCotizacionesViewModel = viewModel(factory = viewModelFactory)
@@ -145,7 +200,7 @@ fun AppNavigation() {
             )
         }
 
-        // 5. Formulario Nueva / Editar Cotización
+        // 7. Formulario Nueva / Editar Cotización (Vendedor)
         composable(
             route = "${Routes.NuevaCotizacion.route}?cotizacionId={cotizacionId}",
             arguments = listOf(

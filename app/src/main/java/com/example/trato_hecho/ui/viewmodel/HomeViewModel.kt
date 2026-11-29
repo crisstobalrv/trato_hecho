@@ -7,6 +7,7 @@ import com.example.trato_hecho.data.local.SessionManager
 import com.example.trato_hecho.data.repository.ClienteRepository
 import com.example.trato_hecho.data.repository.CotizacionRepository
 import com.example.trato_hecho.data.repository.IndicadoresRepository
+import com.example.trato_hecho.data.repository.VendedorRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ data class HomeState(
     val usuarioCorreo: String = "",
     val rolUsuario: String = "Vendedor",
     val ivaPorcentaje: Double = 19.0,
+    val totalVendedores: Int = 0,
     val totalClientes: Int = 0,
     val totalCotizaciones: Int = 0,
     val cotizacionesBorrador: Int = 0,
@@ -38,6 +40,7 @@ private data class ApiIndicadoresState(
 class HomeViewModel(
     clienteRepository: ClienteRepository,
     cotizacionRepository: CotizacionRepository,
+    vendedorRepository: VendedorRepository,
     private val indicadoresRepository: IndicadoresRepository
 ) : ViewModel() {
 
@@ -54,13 +57,15 @@ class HomeViewModel(
     val state: StateFlow<HomeState> = combine(
         clienteRepository.obtenerClientes(),
         cotizacionRepository.obtenerCotizaciones(),
+        vendedorRepository.obtenerVendedores(),
         sesionFlow,
         _apiState
-    ) { clientes, cotizaciones, sesion, api ->
+    ) { clientes, cotizaciones, vendedores, sesion, api ->
         HomeState(
             usuarioCorreo = sesion.first,
             rolUsuario = sesion.second,
             ivaPorcentaje = sesion.third,
+            totalVendedores = vendedores.size,
             totalClientes = clientes.size,
             totalCotizaciones = cotizaciones.size,
             cotizacionesBorrador = cotizaciones.count { it.estado == "Borrador" },
@@ -118,12 +123,13 @@ class HomeViewModel(
 class HomeViewModelFactory(
     private val clienteRepository: ClienteRepository,
     private val cotizacionRepository: CotizacionRepository,
+    private val vendedorRepository: VendedorRepository,
     private val indicadoresRepository: IndicadoresRepository
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return HomeViewModel(clienteRepository, cotizacionRepository, indicadoresRepository) as T
+            return HomeViewModel(clienteRepository, cotizacionRepository, vendedorRepository, indicadoresRepository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

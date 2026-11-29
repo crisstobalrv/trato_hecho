@@ -1,6 +1,7 @@
 package com.example.trato_hecho.data.remote
 
 import com.example.trato_hecho.data.model.ClienteDto
+import com.example.trato_hecho.data.model.VendedorDto
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -13,6 +14,7 @@ import retrofit2.http.Path
 
 interface ClientesApiService {
 
+    // Endpoints de Clientes
     @GET("api/clientes")
     suspend fun listarClientes(): List<ClienteDto>
 
@@ -24,6 +26,19 @@ interface ClientesApiService {
 
     @DELETE("api/clientes/{id}")
     suspend fun eliminarCliente(@Path("id") id: Long): Response<Unit>
+
+    // Endpoints de Vendedores
+    @GET("api/vendedores")
+    suspend fun listarVendedores(): List<VendedorDto>
+
+    @POST("api/vendedores")
+    suspend fun crearVendedor(@Body vendedor: VendedorDto): VendedorDto
+
+    @PUT("api/vendedores/{id}")
+    suspend fun actualizarVendedor(@Path("id") id: Long, @Body vendedor: VendedorDto): VendedorDto
+
+    @DELETE("api/vendedores/{id}")
+    suspend fun eliminarVendedor(@Path("id") id: Long): Response<Unit>
 }
 
 object ClientesRetrofitClient {
