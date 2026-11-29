@@ -39,12 +39,19 @@ import kotlinx.coroutines.launch
 @Composable
 fun NuevoClienteScreen(
     viewModel: NuevoClienteViewModel = viewModel(),
+    clienteRut: String = "",
     onNavigateBack: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    LaunchedEffect(clienteRut) {
+        if (clienteRut.isNotBlank()) {
+            viewModel.cargarCliente(clienteRut)
+        }
+    }
 
     // --- LANZADORES NATIVOS (Cámara y GPS) ---
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -84,7 +91,7 @@ fun NuevoClienteScreen(
     Scaffold(
         topBar = {
             TratoHechoTopBar(
-                titulo = "Registrar Cliente",
+                titulo = if (state.esEdicion) "Editar Cliente" else "Registrar Cliente",
                 onNavigateBack = onNavigateBack
             )
         },
@@ -101,7 +108,8 @@ fun NuevoClienteScreen(
                 value = state.rut,
                 onValueChange = { viewModel.onRutChanged(it) },
                 label = "RUT del Cliente",
-                errorMessage = state.rutError
+                errorMessage = state.rutError,
+                enabled = !state.esEdicion
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -190,7 +198,7 @@ fun NuevoClienteScreen(
                 enabled = state.isFormValid,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Guardar Cliente")
+                Text(if (state.esEdicion) "Actualizar Cliente" else "Guardar Cliente")
             }
         }
     }

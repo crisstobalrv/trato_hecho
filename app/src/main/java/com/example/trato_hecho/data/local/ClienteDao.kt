@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.example.trato_hecho.data.model.ClienteEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -19,4 +20,10 @@ interface ClienteDao {
 
     @Delete
     fun eliminarCliente(cliente: ClienteEntity)
+
+    @Update
+    fun actualizarCliente(cliente: ClienteEntity)
+
+    @Query("SELECT * FROM clientes WHERE rut = :rut LIMIT 1")
+    fun obtenerClientePorRut(rut: String): ClienteEntity?
 }

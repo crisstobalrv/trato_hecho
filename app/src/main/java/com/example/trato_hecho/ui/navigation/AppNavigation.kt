@@ -11,6 +11,7 @@ import androidx.navigation.navArgument
 import com.example.trato_hecho.data.local.TratoHechoDatabase
 import com.example.trato_hecho.data.repository.ClienteRepository
 import com.example.trato_hecho.data.repository.CotizacionRepository
+import com.example.trato_hecho.data.repository.IndicadoresRepository
 import com.example.trato_hecho.ui.screens.HomeScreen
 import com.example.trato_hecho.ui.screens.ListaClientesScreen
 import com.example.trato_hecho.ui.screens.ListaCotizacionesScreen
@@ -37,8 +38,7 @@ fun AppNavigation() {
     val database = TratoHechoDatabase.getDatabase(context)
     val clienteRepository = ClienteRepository(database.clienteDao())
     val cotizacionRepository = CotizacionRepository(database.cotizacionDao())
-    val indicadoresRepository = com.example.trato_hecho.data.repository.IndicadoresRepository()
-
+    val indicadoresRepository = IndicadoresRepository()
 
     NavHost(navController = navController, startDestination = Routes.Login.route) {
 
@@ -58,7 +58,11 @@ fun AppNavigation() {
 
         // 1. Dashboard / Home
         composable(Routes.Home.route) {
-            val viewModelFactory = HomeViewModelFactory(clienteRepository, cotizacionRepository, indicadoresRepository)
+            val viewModelFactory = HomeViewModelFactory(
+                clienteRepository,
+                cotizacionRepository,
+                indicadoresRepository
+            )
             val viewModel: HomeViewModel = viewModel(factory = viewModelFactory)
 
             HomeScreen(
@@ -93,6 +97,9 @@ fun AppNavigation() {
                 onNavigateToNuevoCliente = {
                     navController.navigate(Routes.NuevoCliente.route)
                 },
+                onNavigateToEditarCliente = { rut ->
+                    navController.navigate("${Routes.NuevoCliente.route}?clienteRut=$rut")
+                },
                 onNavigateToNuevaCotizacion = {
                     navController.navigate(Routes.Cotizaciones.route)
                 },
@@ -100,13 +107,23 @@ fun AppNavigation() {
             )
         }
 
-        // 3. Formulario Nuevo Cliente
-        composable(Routes.NuevoCliente.route) {
+        // 3. Formulario Nuevo / Editar Cliente
+        composable(
+            route = "${Routes.NuevoCliente.route}?clienteRut={clienteRut}",
+            arguments = listOf(
+                navArgument("clienteRut") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
+        ) { backStackEntry ->
+            val clienteRut = backStackEntry.arguments?.getString("clienteRut") ?: ""
             val viewModelFactory = NuevoClienteViewModelFactory(clienteRepository)
             val viewModel: NuevoClienteViewModel = viewModel(factory = viewModelFactory)
 
             NuevoClienteScreen(
                 viewModel = viewModel,
+                clienteRut = clienteRut,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

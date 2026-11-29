@@ -26,6 +26,7 @@ import com.example.trato_hecho.ui.viewmodel.ListaClientesViewModel
 fun ListaClientesScreen(
     viewModel: ListaClientesViewModel,
     onNavigateToNuevoCliente: () -> Unit,
+    onNavigateToEditarCliente: (String) -> Unit,
     onNavigateToNuevaCotizacion: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
@@ -80,6 +81,7 @@ fun ListaClientesScreen(
                 ) {
                     items(clientes) { cliente ->
                         Card(
+                            onClick = { onNavigateToEditarCliente(cliente.rut) },
                             modifier = Modifier.fillMaxWidth(),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
@@ -100,6 +102,11 @@ fun ListaClientesScreen(
                                     Text(text = cliente.nombre, fontWeight = FontWeight.Bold)
                                     Text(text = "RUT: ${cliente.rut}", style = MaterialTheme.typography.bodyMedium)
                                     Text(text = cliente.correo, style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        text = "Toca la tarjeta para editar",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
                                 }
                                 IconButton(onClick = {
                                     viewModel.eliminarCliente(cliente)

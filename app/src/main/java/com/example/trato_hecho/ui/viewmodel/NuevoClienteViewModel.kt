@@ -23,7 +23,8 @@ data class NuevoClienteState(
     val fotoBitmap: Bitmap? = null,
     val latitud: Double? = null, // <-- NUEVO
     val longitud: Double? = null,
-    val isFormValid: Boolean = false
+    val isFormValid: Boolean = false,
+    val esEdicion: Boolean = false
 )
 
 // Ahora el ViewModel recibe el Repositorio
@@ -68,18 +69,45 @@ class NuevoClienteViewModel(private val repository: ClienteRepository) : ViewMod
     // NUEVA FUNCIÓN: Guarda el cliente en Room
     fun guardarCliente(onSuccess: () -> Unit) {
         viewModelScope.launch {
-            val nuevoCliente = ClienteEntity(
-                rut = _state.value.rut,
-                nombre = _state.value.nombre,
-                correo = _state.value.correo
+            val estadoActual = _state.value
+
+            val clienteAGuardar = ClienteEntity(
+                rut = estadoActual.rut,
+                nombre = estadoActual.nombre,
+                correo = estadoActual.correo
+                // Agrega aquí tus otros campos (ej. foto = estadoActual.foto, ubicacion = estadoActual.ubicacion)
             )
-            repository.insertarCliente(nuevoCliente)
+
+            if (estadoActual.esEdicion) {
+                repository.actualizarCliente(clienteAGuardar)
+            } else {
+                repository.insertarCliente(clienteAGuardar)
+            }
 
             // Limpiamos el formulario devolviéndolo a su estado original
             _state.value = NuevoClienteState()
 
             // Avisamos a la interfaz que se guardó con éxito
             onSuccess()
+        }
+    }
+
+    // NUEVA FUNCIÓN: Para precargar los datos desde Room cuando se toque una tarjeta
+    fun cargarCliente(rut: String) {
+        if (rut.isBlank() || _state.value.esEdicion) return
+        viewModelScope.launch {
+            val cliente = repository.obtenerClientePorRut(rut)
+            if (cliente != null) {
+                _state.update {
+                    it.copy(
+                        rut = cliente.rut,
+                        nombre = cliente.nombre,
+                        correo = cliente.correo,
+                        esEdicion = true,
+                        isFormValid = true
+                    )
+                }
+            }
         }
     }
 

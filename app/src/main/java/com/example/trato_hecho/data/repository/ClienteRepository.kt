@@ -19,6 +19,12 @@ class ClienteRepository(
         return clienteDao.obtenerTodosLosClientes()
     }
 
+    suspend fun obtenerClientePorRut(rut: String): ClienteEntity? {
+        return withContext(Dispatchers.IO) {
+            clienteDao.obtenerClientePorRut(rut)
+        }
+    }
+
     suspend fun sincronizarClientes() {
         withContext(Dispatchers.IO) {
             try {
@@ -53,6 +59,32 @@ class ClienteRepository(
                 Log.e("API_SYNC", "Error al enviar cliente a Spring Boot: ${e.message}", e)
             }
             clienteDao.insertarCliente(cliente)
+        }
+    }
+
+    suspend fun actualizarCliente(cliente: ClienteEntity) {
+        withContext(Dispatchers.IO) {
+            try {
+                val remoto = apiService.listarClientes().find { it.rut == cliente.rut }
+                val dto = ClienteDto(
+                    id = remoto?.id,
+                    rut = cliente.rut,
+                    nombre = cliente.nombre,
+                    correo = cliente.correo,
+                    latitud = remoto?.latitud,
+                    longitud = remoto?.longitud
+                )
+                if (remoto?.id != null) {
+                    apiService.actualizarCliente(remoto.id, dto)
+                    Log.d("API_SYNC", "Cliente actualizado en Spring Boot: ${cliente.rut}")
+                } else {
+                    apiService.crearCliente(dto)
+                    Log.d("API_SYNC", "Cliente sincronizado en Spring Boot al editar: ${cliente.rut}")
+                }
+            } catch (e: Exception) {
+                Log.e("API_SYNC", "Error al actualizar cliente en Spring Boot: ${e.message}", e)
+            }
+            clienteDao.actualizarCliente(cliente)
         }
     }
 

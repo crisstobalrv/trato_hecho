@@ -18,6 +18,7 @@ fun ValidatedTextField(
     onValueChange: (String) -> Unit,
     label: String,
     errorMessage: String?,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
