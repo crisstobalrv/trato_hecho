@@ -17,3 +17,7 @@ local.properties
 clientes-service/target/
 cotizaciones-service/target/
 *.lock.db
+# Bases de datos H2 locales
+*.mv.db
+*.trace.db
+*.lock.db
