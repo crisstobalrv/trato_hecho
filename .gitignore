@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Compilados y temporales de Spring Boot
+clientes-service/target/
+cotizaciones-service/target/
+*.lock.db
